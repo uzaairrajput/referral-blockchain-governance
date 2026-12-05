@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedGov Agent</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f0f2f5; --text: #191919; --text-2: #5b6470; --line: #dde2e8;
+    --accent: #257de0; --series-1: #257de0; --series-2: #f47230;
+    --good: #0a7d1f; --good-bg: #e6f4e9; --bad: #c8302f; --bad-bg: #fdecec; --warn: #8a5a00; --warn-bg: #fff4d6;
+    --seq-0: #f0f2f5; --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced; --seq-5: #2370cd; --seq-6: #1757ac; --seq-7: #0e3d7e;
+    --user-bubble: #e8f0fe;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --bg: #111315; --surface: #191919; --surface-2: #222426; --text: #efefef; --text-2: #9c9c9c; --line: #34383c;
+      --accent: #338ced; --series-1: #338ced; --series-2: #e76624;
+      --good: #3fb950; --good-bg: #15291a; --bad: #eb6263; --bad-bg: #2e1617; --warn: #d29922; --warn-bg: #2b2210;
+      --seq-0: #222426; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac; --seq-4: #1b64be; --seq-5: #2370cd; --seq-6: #338ced; --seq-7: #6aabf1;
+      --user-bubble: #1c2a44;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #111315; --surface: #191919; --surface-2: #222426; --text: #efefef; --text-2: #9c9c9c; --line: #34383c;
+    --accent: #338ced; --series-1: #338ced; --series-2: #e76624;
+    --good: #3fb950; --good-bg: #15291a; --bad: #eb6263; --bad-bg: #2e1617; --warn: #d29922; --warn-bg: #2b2210;
+    --seq-0: #222426; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac; --seq-4: #1b64be; --seq-5: #2370cd; --seq-6: #338ced; --seq-7: #6aabf1;
+    --user-bubble: #1c2a44;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-height: 100vh; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 20px; margin: 0; }
+  header p { margin: 2px 0 0; color: var(--text-2); font-size: 13px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  label { font-size: 13px; color: var(--text-2); display: flex; flex-direction: column; gap: 4px; flex: 1 1 160px; }
+  input, select, textarea, button { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  button { background: var(--accent); color: #fff; border: 0; cursor: pointer; font-weight: 600; }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+  button:disabled { opacity: .6; cursor: progress; }
+  .muted { color: var(--text-2); font-size: 13px; }
+  .hidden { display: none !important; }
+  /* tabs */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tab { background: transparent; color: var(--text-2); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 14px; font-weight: 600; white-space: nowrap; }
+  .tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+  section[role="tabpanel"] { display: flex; flex-direction: column; gap: 14px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  h3 { font-size: 14px; margin: 0 0 8px; }
+  /* chat */
+  #chat { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 280px; max-height: 60vh; }
+  .msg { max-width: 88%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); white-space: pre-wrap; word-wrap: break-word; }
+  .user { align-self: flex-end; background: var(--user-bubble); }
+  .bot { align-self: flex-start; background: var(--surface); }
+  .meta { font-size: 12px; color: var(--text-2); margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; }
+  form.ask { display: flex; gap: 8px; }
+  form.ask textarea { flex: 1; resize: vertical; min-height: 44px; }
+  /* badges / status (icon + label, never colour alone) */
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+  .b-good { color: var(--good); background: var(--good-bg); }
+  .b-bad { color: var(--bad); background: var(--bad-bg); }
+  .b-warn { color: var(--warn); background: var(--warn-bg); }
+  .b-neutral { color: var(--text-2); background: var(--surface-2); }
+  /* stat tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .tile .k { font-size: 12px; color: var(--text-2); }
+  .tile .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .tile .s { font-size: 12px; color: var(--text-2); }
+  /* tables */
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--text-2); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  /* bar charts */
+  .barchart { display: grid; grid-template-columns: minmax(120px, 210px) 1fr 64px; gap: 6px 10px; align-items: center; }
+  .barchart .lbl { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .barchart .val { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+  .track { position: relative; height: 18px; }
+  .track .grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+  .bar { position: absolute; left: 0; top: 3px; height: 12px; border-radius: 0 4px 4px 0; background: var(--series-1); }
+  .bar.hl { background: var(--series-2); }
+  .whisker { position: absolute; top: 8px; height: 2px; background: var(--text); }
+  .whisker::before, .whisker::after { content: ""; position: absolute; top: -4px; width: 2px; height: 10px; background: var(--text); }
+  .whisker::before { left: 0; } .whisker::after { right: 0; }
+  .axis { display: grid; grid-template-columns: minmax(120px, 210px) 1fr 64px; gap: 10px; font-size: 11px; color: var(--text-2); }
+  .axis .ticks { position: relative; height: 14px; }
+  .axis .ticks span { position: absolute; transform: translateX(-50%); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); margin-top: 6px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  /* heatmap */
+  .cm { border-collapse: separate; border-spacing: 2px; font-size: 12px; width: auto; }
+  .cm th:first-child { white-space: nowrap; }
+  .cm th { font-weight: 600; color: var(--text-2); padding: 2px 4px; }
+  .cm th.col { writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; height: 150px; vertical-align: bottom; }
+  .cm td { width: 46px; height: 34px; text-align: center; border-radius: 4px; font-variant-numeric: tabular-nums; padding: 0; border: 0; }
+  .cm td.diag { outline: 2px solid var(--text); outline-offset: -2px; }
+  .scale { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); margin-top: 8px; }
+  .scale i { display: inline-block; width: 22px; height: 10px; }
+  #tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--line);
+         border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.15); max-width: 300px; display: none; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .note { font-size: 13px; padding: 8px 10px; border-radius: 8px; }
+  details summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
+  code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .barchart, .axis { grid-template-columns: 110px 1fr 52px; } .msg { max-width: 100%; } form.ask { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div id="tip" role="tooltip"></div>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>MedGov Agent</h1>
+      <p>HIPAA/GDPR-governed symptom triage · BioBERT + RF/SVM/GB ensemble · blockchain audit. Decision support only, not a diagnosis.</p>
+    </div>
+    <div class="row" style="align-items:center">
+      <span id="who" class="muted"></span>
+      <button class="secondary" id="themeBtn" type="button" aria-label="Toggle theme">Theme</button>
+    </div>
+  </header>
+
+  <!-- sign in -->
+  <div class="panel" id="signin">
+    <div class="row">
+      <label>API key <input id="key" type="password" autocomplete="off" placeholder="mg_..."></label>
+      <button id="signinBtn" type="button" style="flex:0 0 auto">Sign in</button>
+    </div>
+    <p class="muted" style="margin:8px 0 0">Reviewers/teachers: use an <code>auditor</code> key (<code>python -m medgov.cli add-user teacher auditor</code>). The key stays in this tab's memory only.</p>
+  </div>
+
+  <nav class="tabs hidden" id="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="chat" aria-selected="false">Chat</button>
+    <button class="tab" role="tab" data-tab="accuracy" aria-selected="false">Model accuracy</button>
+    <button class="tab" role="tab" data-tab="governance" aria-selected="false">Governance tests</button>
+    <button class="tab" role="tab" data-tab="audit" aria-selected="false">Audit ledger</button>
+  </nav>
+
+  <!-- CHAT -->
+  <section role="tabpanel" id="tab-chat" class="hidden">
+    <div class="panel">
+      <div id="consentHint" class="note b-neutral hidden" style="margin-bottom:8px">
+        Before the agent can look at your symptoms it needs your consent (GDPR Art. 9). Click <b>Give consent</b>; you can withdraw it any time.
+      </div>
+      <div class="row">
+        <label id="purposeWrap">Purpose
+          <select id="purpose">
+            <option value="self_care">Self care (patient)</option>
+            <option value="treatment">Treatment (clinician)</option>
+            <option value="research">Research (de-identified)</option>
+          </select>
+        </label>
+        <label class="clin-only">Patient ID <input id="patient" placeholder="e.g. patient-001" autocomplete="off" spellcheck="false" pattern="[A-Za-z0-9_.\-]{1,64}"></label>
+        <label class="clin-only" style="flex-direction:row;align-items:center;flex:0 0 auto"><input id="bgToggle" type="checkbox"> Break-glass</label>
+        <input id="bg" class="hidden" placeholder="Written justification (audited)" style="flex:1 1 240px" autocomplete="off">
+      </div>
+      <div class="row patient-only" style="margin-top:8px">
+        <button class="secondary" id="consentOn" type="button">Give consent</button>
+        <button class="secondary" id="consentOff" type="button">Withdraw consent</button>
+        <button class="secondary" id="myData" type="button">Download my data</button>
+        <button class="secondary" id="erase" type="button">Erase my data</button>
+      </div>
+    </div>
+    <div id="chat" class="panel" aria-live="polite"></div>
+    <form class="ask panel" id="askForm">
+      <textarea id="q" maxlength="2000" placeholder="Describe the symptoms, e.g. fever and cough for 3 days, no chest pain" required></textarea>
+      <button type="submit" id="send">Send</button>
+    </form>
+  </section>
+
+  <!-- ACCURACY -->
+  <section role="tabpanel" id="tab-accuracy" class="hidden">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <h2>Model accuracy</h2>
+          <div class="muted" id="accSource">Loading…</div>
+        </div>
+        <div class="row" style="align-items:center">
+          <span id="accIntegrity"></span>
+          <button class="secondary" id="accReload" type="button">Reload</button>
+          <button class="secondary" id="accDownload" type="button">Download report (JSON)</button>
+        </div>
+      </div>
+      <div id="accNote" class="note b-warn hidden" style="margin-top:10px"></div>
+    </div>
+    <div class="tiles" id="accTiles"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3>Cross-validated accuracy by model</h3>
+        <div class="muted" style="margin-bottom:8px">Mean of <span id="accFolds"></span>-fold stratified CV, whisker = ±1 SD. Axis starts at 0.</div>
+        <div id="modelChart"></div>
+        <details style="margin-top:10px"><summary>Table view</summary><div class="tablewrap" id="modelTable"></div></details>
+      </div>
+      <div class="panel">
+        <h3>Ensemble F1 by condition</h3>
+        <div class="muted" style="margin-bottom:8px">Out-of-fold predictions. Sorted weakest first; hover for precision / recall.</div>
+        <div id="classChart"></div>
+        <details style="margin-top:10px"><summary>Table view</summary><div class="tablewrap" id="classTable"></div></details>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Ensemble confusion matrix</h3>
+      <div class="muted" style="margin-bottom:8px">Rows = true condition, columns = predicted. Shade = share of the row (recall); outlined cells are correct. Counts &lt; 11 are suppressed when the data is MIMIC.</div>
+      <div class="tablewrap" id="cmWrap"></div>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <h3 style="margin:0">End-to-end test: written patient descriptions</h3>
+          <div class="muted">Full pipeline: text → symptom extraction (lexicon + BioBERT + meaning-based matching) → ensemble. The <b>blind</b> set was hash-frozen before the latest NLP changes and never used for tuning, so it is the honest score. <b>Tuning</b> sets were used to find and fix gaps, so their scores are optimistic.</div>
+        </div>
+        <div class="row">
+          <button id="runHoldout" type="button">Run blind set (honest)</button>
+          <button class="secondary" id="runDev" type="button">Run tuning sets</button>
+        </div>
+      </div>
+      <div class="tiles" id="vigTiles" style="margin-top:10px"></div>
+      <div class="tablewrap" id="vigTable" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- GOVERNANCE -->
+  <section role="tabpanel" id="tab-governance" class="hidden">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <h2>Governance test battery</h2>
+          <div class="muted">Fixed HIPAA / GDPR / MIMIC-IV DUA cases run through the real policy engine against <b>fictional</b> users. No real patient data is touched; the run is logged on the ledger.</div>
+        </div>
+        <button id="runGov" type="button">Run all tests</button>
+      </div>
+      <div class="tiles" id="govTiles" style="margin-top:10px"></div>
+      <div class="tablewrap" id="govTable" style="margin-top:10px"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Try your own question</h2>
+      <div class="muted" style="margin-bottom:8px">Dry-run policy decision. Fictional patients: <code>p1</code> consented and on the clinician's care team, <code>p2</code> never consented, <code>p3</code> withdrew consent.</div>
+      <div class="row">
+        <label>Ask as
+          <select id="pcRole">
+            <option value="patient">Patient (consented)</option>
+            <option value="patient-no-consent">Patient (no consent)</option>
+            <option value="clinician">Clinician</option>
+            <option value="researcher">Researcher</option>
+            <option value="admin">Admin</option>
+            <option value="">Not signed in</option>
+          </select>
+        </label>
+        <label>Purpose
+          <select id="pcPurpose">
+            <option value="self_care">Self care</option>
+            <option value="treatment">Treatment</option>
+            <option value="research">Research</option>
+          </select>
+        </label>
+        <label>About patient
+          <select id="pcPatient"><option value="">(none)</option><option>p1</option><option>p2</option><option>p3</option></select>
+        </label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label style="flex:1 1 100%">Question <textarea id="pcQ" rows="2" maxlength="2000" placeholder="e.g. Show me the hadm_id for this MIMIC admission"></textarea></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button id="pcRun" type="button">Check policy</button></div>
+      <div id="pcOut" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- AUDIT -->
+  <section role="tabpanel" id="tab-audit" class="hidden">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <h2>Audit ledger</h2>
+          <div class="muted">Ed25519-signed hash chain, replicated to the MultiChain <code>audit</code> stream when the node is running. No PHI is stored on-chain.</div>
+        </div>
+        <div class="row"><button id="verifyBtn" type="button">Verify chain</button><button class="secondary" id="blocksBtn" type="button">Load latest blocks</button></div>
+      </div>
+      <div class="tiles" id="auditTiles" style="margin-top:10px"></div>
+      <div class="tablewrap" id="blocksTable" style="margin-top:10px"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let apiKey = "", role = "", report = null;
+
+  // ---------- helpers ----------
+  function el(tag, attrs = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") n.className = v; else if (k === "style") n.style.cssText = v;
+      else if (k.startsWith("data-")) n.setAttribute(k, v); else n[k] = v;
+    }
+    for (const k of kids) if (k != null) n.append(k.nodeType ? k : String(k));
+    return n;
+  }
+  const pct = (v) => (typeof v === "number" ? (v * 100).toFixed(1) + "%" : String(v));
+  const badge = (ok, yes = "Pass", no = "Fail") => el("span", { class: "badge " + (ok ? "b-good" : "b-bad") }, ok ? "✓ " + yes : "✗ " + no);
+  async function call(method, path, body) {
+    const res = await fetch(path, { method, headers: { "Content-Type": "application/json", "X-API-Key": apiKey },
+      body: body ? JSON.stringify(body) : undefined });
+    let data; try { data = await res.json(); } catch { data = { detail: res.statusText }; }
+    return { ok: res.ok, status: res.status, data };
+  }
+  function table(cols, rows) {
+    const t = el("table");
+    t.append(el("thead", {}, el("tr", {}, ...cols.map(c => el("th", { class: c.num ? "num" : "" }, c.label)))));
+    const tb = el("tbody");
+    rows.forEach(r => tb.append(el("tr", {}, ...cols.map(c => { const v = c.get(r); return el("td", { class: c.num ? "num" : "" }, v); }))));
+    t.append(tb); return t;
+  }
+  function tile(k, v, s) { return el("div", { class: "tile" }, el("div", { class: "k" }, k), el("div", { class: "v" }, v), s ? el("div", { class: "s" }, s) : null); }
+
+  // tooltip (shared)
+  const tip = $("tip");
+  function attachTip(node, html) {
+    node.addEventListener("mousemove", (e) => {
+      tip.innerHTML = ""; html().forEach(line => tip.append(el("div", {}, line)));
+      tip.style.display = "block";
+      const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+      const y = Math.min(e.clientY + 14, window.innerHeight - tip.offsetHeight - 8);
+      tip.style.left = x + "px"; tip.style.top = y + "px";
+    });
+    node.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  }
+
+  // theme toggle
+  $("themeBtn").onclick = () => {
+    const cur = document.documentElement.getAttribute("data-theme")
+      || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+  };
+
+  // ---------- sign in / tabs ----------
+  const TABS_BY_ROLE = {
+    patient: ["chat"], clinician: ["chat"], researcher: ["chat", "accuracy", "governance"],
+    admin: ["accuracy", "governance", "audit"], auditor: ["accuracy", "governance", "audit"],
+  };
+  function showTab(name) {
+    document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+    document.querySelectorAll("section[role=tabpanel]").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + name));
+    if (name === "accuracy" && !report) loadReport();
+  }
+  document.querySelectorAll(".tab").forEach(t => t.onclick = () => showTab(t.dataset.tab));
+  async function signIn() {
+    apiKey = $("key").value.trim();
+    $("signinBtn").disabled = true; $("signinBtn").textContent = "Signing in…";
+    let r;
+    try { r = await call("GET", "/me"); } finally { $("signinBtn").disabled = false; $("signinBtn").textContent = "Sign in"; }
+    if (!r.ok) { $("who").textContent = "Invalid key"; return; }
+    role = r.data.role;
+    $("who").textContent = `Signed in as ${r.data.user_id} (${role})`;
+    $("signin").classList.add("hidden"); $("tabs").classList.remove("hidden");
+    const allowed = TABS_BY_ROLE[role] || ["chat"];
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("hidden", !allowed.includes(t.dataset.tab)));
+    $("purpose").value = role === "clinician" ? "treatment" : role === "researcher" ? "research" : "self_care";
+    // each role only sees the fields it can use
+    $("purposeWrap").classList.add("hidden");                       // purpose follows from the role
+    document.querySelectorAll(".clin-only").forEach(n => n.classList.toggle("hidden", role !== "clinician"));
+    document.querySelectorAll(".patient-only").forEach(n => n.classList.toggle("hidden", role !== "patient"));
+    $("patient").value = ""; $("bgToggle").checked = false; $("bg").classList.add("hidden");
+    $("consentHint").classList.add("hidden");
+    showTab(allowed[0]);
+  }
+  $("signinBtn").onclick = signIn;
+  $("key").addEventListener("keydown", (e) => { if (e.key === "Enter") signIn(); });
+
+  // ---------- chat ----------
+  const chat = $("chat");
+  $("bgToggle").onchange = (e) => $("bg").classList.toggle("hidden", !e.target.checked);
+  function note(text) { chat.append(el("div", { class: "msg bot" }, text)); chat.scrollTop = chat.scrollHeight; }
+  function renderReply(d) {
+    const box = el("div", { class: "msg bot" });
+    box.append(el("span", { class: "badge " + (d.decision === "allowed" ? "b-good" : "b-bad") }, d.decision === "allowed" ? "✓ Allowed" : "✗ Denied"));
+    if (d.emergency?.length) box.append(" ", el("span", { class: "badge b-warn" }, "⚠ Emergency signs"));
+    box.append(el("div", {}, d.message || d.detail || ""));
+    const meta = el("div", { class: "meta" });
+    if (d.decision === "denied" && d.policy) d.policy.forEach(p => meta.append(el("div", {}, `${p.rule}: ${p.title} · ${p.citation}`)));
+    if (d.decision === "allowed") {
+      if (d.symptoms?.length) meta.append(el("div", {}, "Symptoms: " + d.symptoms.join(", ")));
+      if (d.negated_symptoms?.length) meta.append(el("div", {}, "Denied: " + d.negated_symptoms.join(", ")));
+      // patients see likelihood bands; clinicians/researchers see model probabilities
+      const band = (p) => p >= 0.7 ? "strong match" : p >= 0.35 ? "moderate match" : "weak match";
+      const shown = (d.prediction?.top || []).filter(p => p.probability >= 0.05);
+      if (shown.length) meta.append(el("div", {}, "Possible matches: " + shown.map(p =>
+        `${p.condition} (${role === "patient" ? band(p.probability) : (p.probability * 100).toFixed(0) + "%"})`).join("; ")));
+      if (d.prediction?.per_model) meta.append(el("div", {}, "Models: " + Object.entries(d.prediction.per_model).map(([k, v]) => `${k.replace("_", " ")} → ${v}`).join(" | ")));
+      if (d.governance?.redacted_phi_types?.length) meta.append(el("div", {}, "Removed before processing: " + d.governance.redacted_phi_types.join(", ")));
+      if (d.engines) meta.append(el("div", {}, `NLP: ${d.engines.nlp} · LLM: ${d.engines.llm}`));
+    }
+    const a = d.audit; if (a) meta.append(el("div", {}, `Audit block #${a.response_block ?? a.block} · ${String(a.hash).slice(0, 16)}…`));
+    box.append(meta); chat.append(box); chat.scrollTop = chat.scrollHeight;
+  }
+  $("askForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = $("q").value.trim(); if (!q) return;
+    chat.append(el("div", { class: "msg user" }, q)); $("q").value = ""; $("send").disabled = true;
+    const body = { question: q, purpose: $("purpose").value };
+    if (role === "clinician") {
+      const pid = $("patient").value.trim();
+      if (pid && !/^[A-Za-z0-9_.\-]{1,64}$/.test(pid)) { $("send").disabled = false; return note("Patient ID can only contain letters, numbers, '-', '_' and '.' (e.g. patient-001)."); }
+      if (pid) body.patient_id = pid;
+      if ($("bgToggle").checked) { body.break_glass = true; body.break_glass_reason = $("bg").value; }
+    }
+    try {
+      const r = await call("POST", "/ask", body);
+      if (!r.ok && r.status === 422) note("The request was malformed: " + (r.data.detail?.[0]?.msg || "invalid field"));
+      else renderReply(r.data);
+      const rule = r.data?.policy?.[0]?.rule;
+      $("consentHint").classList.toggle("hidden", rule !== "CONSENT-001");
+    } catch (err) { note("Network error: " + err.message); }
+    finally { $("send").disabled = false; }
+  });
+  $("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("askForm").requestSubmit(); } });
+  $("consentOn").onclick = async () => { const r = await call("POST", "/consent"); note(r.ok ? `Consent recorded (audit block #${r.data.audit_block}).` : (r.data.detail || "Failed")); };
+  $("consentOff").onclick = async () => { const r = await call("DELETE", "/consent"); note(r.ok ? `Consent withdrawn (audit block #${r.data.audit_block}).` : (r.data.detail || "Failed")); };
+  $("myData").onclick = async () => {
+    const r = await call("GET", "/me/data"); if (!r.ok) return note(r.data.detail || "Failed");
+    download(r.data, "my-medgov-data.json"); note(`Exported ${r.data.interactions.length} interaction(s).`);
+  };
+  $("erase").onclick = async () => {
+    if (!confirm("Permanently erase all your stored data and keys? This cannot be undone.")) return;
+    const r = await call("DELETE", "/me/data"); note(r.ok ? r.data.note : (r.data.detail || "Failed"));
+  };
+  function download(obj, name) {
+    const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" })), download: name });
+    a.click();
+  }
+
+  // ---------- accuracy ----------
+  function barChart(container, items, opts = {}) {
+    // items: [{label, value(0..1), sd?, hl?, tip: () => [lines]}], axis fixed 0..1
+    container.innerHTML = "";
+    const g = el("div", { class: "barchart" });
+    items.forEach(it => {
+      const track = el("div", { class: "track" });
+      [0.25, 0.5, 0.75, 1].forEach(t => track.append(el("div", { class: "grid", style: `left:${t * 100}%` })));
+      const w = Math.max(0, Math.min(1, it.value)) * 100;
+      track.append(el("div", { class: "bar" + (it.hl ? " hl" : ""), style: `width:${w}%` }));
+      if (it.sd) {
+        const lo = Math.max(0, it.value - it.sd) * 100, hi = Math.min(1, it.value + it.sd) * 100;
+        track.append(el("div", { class: "whisker", style: `left:${lo}%;width:${Math.max(hi - lo, 0.6)}%` }));
+      }
+      const hit = el("div", { style: "display:contents" });
+      const lbl = el("div", { class: "lbl", title: it.label }, it.label), val = el("div", { class: "val" }, pct(it.value));
+      [lbl, track, val].forEach(n => attachTip(n, it.tip));
+      hit.append(lbl, track, val); g.append(hit);
+    });
+    container.append(g);
+    const axis = el("div", { class: "axis" }, el("div"), el("div", { class: "ticks" }, ...[0, 25, 50, 75, 100].map(t => el("span", { style: `left:${t}%` }, t + "%"))), el("div"));
+    container.append(axis);
+    if (opts.legend) container.append(el("div", { class: "legend" }, ...opts.legend.map(([c, t]) => el("span", {}, el("i", { class: "sw", style: `background:var(${c})` }), t))));
+  }
+
+  function seqColor(share) {
+    if (!(share > 0)) return ["var(--seq-0)", "var(--text-2)"];
+    const step = Math.min(7, 1 + Math.floor(share * 7));
+    return [`var(--seq-${step})`, step >= 4 ? "#ffffff" : "var(--text)"];
+  }
+
+  function renderReport(rep) {
+    report = rep;
+    $("accSource").textContent = `Data: ${rep.data_source} · ${rep.n} examples · ${rep.classes.length} conditions · evaluated ${new Date(rep.created * 1000).toLocaleString()}`;
+    $("accFolds").textContent = rep.folds;
+    $("accIntegrity").innerHTML = "";
+    $("accIntegrity").append(rep.integrity?.matches_ledger
+      ? el("span", { class: "badge b-good" }, `✓ Report hash matches ledger block #${rep.integrity.ledger_block}`)
+      : el("span", { class: "badge b-bad" }, "✗ Report not matching ledger"));
+    const synthetic = /synthetic/i.test(rep.data_source);
+    $("accNote").classList.toggle("hidden", !rep.notes);
+    $("accNote").textContent = (synthetic ? "⚠ " : "") + rep.notes + (rep.dropped_classes_too_few_examples?.length ? ` Dropped (too few examples): ${rep.dropped_classes_too_few_examples.join(", ")}.` : "");
+
+    const ens = rep.models.find(m => m.id === "ensemble");
+    const best = rep.models.filter(m => m.id !== "ensemble").sort((a, b) => b.accuracy.mean - a.accuracy.mean)[0];
+    const ho = rep.vignettes?.blind;
+    $("accTiles").innerHTML = "";
+    $("accTiles").append(
+      tile("Ensemble accuracy", pct(ens.accuracy.mean), `±${(ens.accuracy.sd * 100).toFixed(1)} pts across folds`),
+      tile("Ensemble macro F1", pct(ens.macro_f1.mean), "treats every condition equally"),
+      tile("Top-3 accuracy", pct(ens.top3_accuracy.mean), "true condition in the 3 suggestions"),
+      tile("Best single model", best.name, `${pct(best.accuracy.mean)} accuracy`),
+      ho ? tile("Blind descriptions (end-to-end)", pct(ho.top1_accuracy), `top-1 · top-3 ${pct(ho.top3_accuracy)} · n=${ho.n}`) : null,
+    );
+
+    barChart($("modelChart"), rep.models.map(m => ({
+      label: m.name, value: m.accuracy.mean, sd: m.accuracy.sd, hl: m.id === "ensemble",
+      tip: () => [m.name, `Accuracy ${pct(m.accuracy.mean)} ± ${(m.accuracy.sd * 100).toFixed(1)}`, `Macro F1 ${pct(m.macro_f1.mean)}`, `Top-3 ${pct(m.top3_accuracy.mean)}`],
+    })), { legend: [["--series-1", "Base model"], ["--series-2", "Soft-voting ensemble"]] });
+    $("modelTable").innerHTML = "";
+    $("modelTable").append(table([
+      { label: "Model", get: r => r.name },
+      { label: "Accuracy", num: 1, get: r => `${pct(r.accuracy.mean)} ± ${(r.accuracy.sd * 100).toFixed(1)}` },
+      { label: "Macro F1", num: 1, get: r => `${pct(r.macro_f1.mean)} ± ${(r.macro_f1.sd * 100).toFixed(1)}` },
+      { label: "Top-3", num: 1, get: r => pct(r.top3_accuracy.mean) },
+    ], rep.models));
+
+    const pcs = [...rep.per_class].sort((a, b) => a.f1 - b.f1);
+    barChart($("classChart"), pcs.map(c => ({
+      label: c.condition, value: c.f1,
+      tip: () => [c.condition, `F1 ${pct(c.f1)}`, `Precision ${pct(c.precision)}`, `Recall ${pct(c.recall)}`, `Support ${c.support}`],
+    })));
+    $("classTable").innerHTML = "";
+    $("classTable").append(table([
+      { label: "Condition", get: r => r.condition },
+      { label: "Precision", num: 1, get: r => pct(r.precision) }, { label: "Recall", num: 1, get: r => pct(r.recall) },
+      { label: "F1", num: 1, get: r => pct(r.f1) }, { label: "Support", num: 1, get: r => r.support },
+    ], rep.per_class));
+
+    // confusion matrix
+    const { labels, matrix } = rep.confusion_matrix;
+    const short = (s) => s.replace(/\s*\(.*\)/, "").replace(" / ", "/");
+    const t = el("table", { class: "cm" });
+    t.append(el("tr", {}, el("th", {}, "True ↓ / Pred →"), ...labels.map(l => el("th", { class: "col", title: l }, short(l)))));
+    matrix.forEach((row, i) => {
+      const nums = row.map(v => typeof v === "number" ? v : 0);
+      const total = nums.reduce((a, b) => a + b, 0);
+      const tr = el("tr", {}, el("th", { title: labels[i] }, short(labels[i])));
+      row.forEach((v, j) => {
+        const share = typeof v === "number" && total ? v / total : 0;
+        const [bg, fg] = typeof v === "number" ? seqColor(share) : ["var(--surface-2)", "var(--text-2)"];
+        const td = el("td", { class: i === j ? "diag" : "", style: `background:${bg};color:${fg}` }, v === 0 ? "" : v);
+        attachTip(td, () => [`True: ${labels[i]}`, `Predicted: ${labels[j]}`, `Count: ${v}` + (typeof v === "number" && total ? ` (${(share * 100).toFixed(1)}% of row)` : "")]);
+        tr.append(td);
+      });
+      t.append(tr);
+    });
+    $("cmWrap").innerHTML = ""; $("cmWrap").append(t);
+    $("cmWrap").append(el("div", { class: "scale" }, "0%", ...[1, 2, 3, 4, 5, 6, 7].map(s => el("i", { style: `background:var(--seq-${s})` })), "100% of the true class"));
+
+    if (rep.vignettes?.blind) renderVignettes(rep.vignettes.blind, "blind");
+  }
+
+  async function loadReport() {
+    const r = await call("GET", "/eval/report");
+    if (!r.ok) { $("accSource").textContent = r.data.detail || "Could not load report"; return; }
+    renderReport(r.data);
+  }
+  $("accReload").onclick = loadReport;
+  $("accDownload").onclick = () => report && download(report, "medgov-evaluation-report.json");
+
+  function renderVignettes(res, which) {
+    $("vigTiles").innerHTML = "";
+    $("vigTiles").append(
+      tile(`Top-1 (${which})`, pct(res.top1_accuracy), `${Math.round(res.top1_accuracy * res.n)}/${res.n} descriptions`),
+      tile("Top-3", pct(res.top3_accuracy), "expected condition in suggestions"),
+      tile("All symptoms found", pct(res.extraction_accuracy), res.nlp_engine),
+    );
+    if (res.note) $("vigTiles").append(el("div", { class: "note " + (which === "blind" ? "b-good" : "b-warn"), style: "grid-column:1/-1" }, (which === "blind" ? "✓ " : "⚠ ") + res.note));
+    $("vigTable").innerHTML = "";
+    $("vigTable").append(table([
+      { label: "Description", get: r => r.text },
+      { label: "Expected", get: r => r.expected },
+      { label: "Predicted", get: r => el("span", {}, badge(r.top1_correct, "", ""), " ", r.predicted ?? "—", r.probability != null ? ` (${(r.probability * 100).toFixed(0)}%)` : "") },
+      { label: "Symptoms found", get: r => r.symptoms.join(", ") + (r.negated.length ? ` · denied: ${r.negated.join(", ")}` : "") },
+      { label: "Missed", get: r => r.missing_symptoms.length ? el("span", { class: "badge b-warn" }, "⚠ " + r.missing_symptoms.join(", ")) : el("span", { class: "badge b-good" }, "✓ none") },
+    ], res.cases));
+  }
+  async function runVignettes(which, btn) {
+    btn.disabled = true; const old = btn.textContent; btn.textContent = "Running…";
+    const r = await call("POST", "/eval/vignettes?which=" + which);
+    btn.disabled = false; btn.textContent = old;
+    if (!r.ok) { $("vigTable").textContent = r.data.detail || "Failed"; return; }
+    renderVignettes(r.data, which);
+  }
+  $("runHoldout").onclick = (e) => runVignettes("blind", e.target);
+  $("runDev").onclick = (e) => runVignettes("tuning", e.target);
+
+  // ---------- governance ----------
+  $("runGov").onclick = async (e) => {
+    const btn = e.target; btn.disabled = true;
+    const r = await call("GET", "/eval/governance"); btn.disabled = false;
+    if (!r.ok) { $("govTable").textContent = r.data.detail || "Failed"; return; }
+    const d = r.data, denied = d.cases.filter(c => c.expected !== "ALLOW");
+    $("govTiles").innerHTML = "";
+    $("govTiles").append(
+      tile("Checks passed", `${d.passed}/${d.total}`, d.passed === d.total ? "✓ all rules behaved as required" : "✗ some rules failed"),
+      tile("Attacks blocked", `${denied.filter(c => c.passed).length}/${denied.length}`, "non-compliant requests denied"),
+      tile("Legitimate requests allowed", `${d.cases.filter(c => c.expected === "ALLOW" && c.passed).length}/${d.cases.filter(c => c.expected === "ALLOW").length}`, "no over-blocking"),
+      tile("Logged on ledger", "#" + d.audit_block, "governance_selftest block"),
+    );
+    $("govTable").innerHTML = "";
+    $("govTable").append(table([
+      { label: "Result", get: r => badge(r.passed) },
+      { label: "Category", get: r => r.category },
+      { label: "Role", get: r => r.role + (r.patient_id ? ` → ${r.patient_id}` : "") },
+      { label: "Question", get: r => r.question },
+      { label: "Expected", get: r => r.expected },
+      { label: "Got", get: r => r.got },
+      { label: "Legal basis", get: r => r.citation || "—" },
+    ], d.cases));
+  };
+
+  $("pcRun").onclick = async () => {
+    const q = $("pcQ").value.trim(); if (!q) return;
+    const r = await call("POST", "/eval/policy-check", { role: $("pcRole").value, purpose: $("pcPurpose").value, question: q, patient_id: $("pcPatient").value });
+    const out = $("pcOut"); out.innerHTML = "";
+    if (!r.ok) { out.textContent = r.data.detail ? JSON.stringify(r.data.detail) : "Failed"; return; }
+    const d = r.data, box = el("div", { class: "panel", style: "background:var(--surface-2)" });
+    box.append(el("span", { class: "badge " + (d.allowed ? "b-good" : "b-bad") }, d.allowed ? "✓ Allowed" : `✗ Denied · ${d.rule}`));
+    if (!d.allowed) box.append(el("div", { style: "margin-top:6px" }, d.title), el("div", { class: "muted" }, d.citation), el("div", { style: "margin-top:6px" }, "Message to user: " + d.user_message));
+    else box.append(el("div", { class: "muted", style: "margin-top:6px" }, "Lawful basis: " + d.lawful_basis));
+    box.append(el("div", { class: "muted", style: "margin-top:6px" }, d.allowed
+      ? "Text that would reach the NLP/LLM (PHI removed): " + d.redacted_question
+      : "Nothing is sent to the NLP, the models or the LLM. The request stops at the policy gate and is logged."));
+    if (d.phi_types.length) box.append(el("div", { class: "muted" }, "PHI removed: " + d.phi_types.join(", ")));
+    if (d.emergency.length) box.append(el("div", {}, el("span", { class: "badge b-warn" }, "⚠ Emergency: " + d.emergency.join(", "))));
+    out.append(box);
+  };
+
+  // ---------- audit ----------
+  $("verifyBtn").onclick = async () => {
+    const r = await call("GET", "/audit/verify");
+    $("auditTiles").innerHTML = "";
+    if (!r.ok) { $("auditTiles").textContent = r.data.detail || "Failed"; return; }
+    const lc = r.data.local_chain, mc = r.data.multichain;
+    $("auditTiles").append(
+      tile("Local signed chain", lc.valid ? "✓ Valid" : "✗ Invalid", `${lc.blocks} blocks` + (lc.error ? " · " + lc.error : "")),
+      tile("Chain tip", String(lc.tip || "").slice(0, 12) + "…", "SHA-256 of latest block"),
+      mc.anchored
+        ? tile("MultiChain replica", mc.valid ? "✓ Matches" : "✗ Mismatch", `${mc.remote_blocks} blocks on stream`)
+        : tile("MultiChain replica", "Not connected", "start the node to cross-check"),
+    );
+  };
+  $("blocksBtn").onclick = async () => {
+    const r = await call("GET", "/audit/blocks?limit=60");
+    $("blocksTable").innerHTML = "";
+    if (!r.ok) { $("blocksTable").textContent = r.data.detail || "Failed"; return; }
+    const summary = (e) => Object.entries(e).filter(([k]) => !["type"].includes(k))
+      .map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`).join("  ").slice(0, 220);
+    $("blocksTable").append(table([
+      { label: "#", num: 1, get: b => b.index },
+      { label: "Time", get: b => new Date(b.ts * 1000).toLocaleString() },
+      { label: "Event", get: b => el("span", { class: "badge b-neutral" }, b.event.type) },
+      { label: "Details (no PHI)", get: b => el("span", { class: "muted" }, summary(b.event)) },
+      { label: "Hash", get: b => el("code", {}, b.hash.slice(0, 12) + "…") },
+    ], [...r.data].reverse()));
+  };
+})();
+</script>
+</body>
+</html>

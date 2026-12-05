@@ -1,0 +1,22 @@
+[
+  {"text": "Running a fever of 39 with a hacking cough and my whole body aches.", "expected": "Respiratory infection", "must_extract": ["fever", "cough", "body_aches"]},
+  {"text": "Stuffy nose, scratchy throat and a dry cough for two days.", "expected": "Respiratory infection", "must_extract": ["runny_nose", "sore_throat", "cough"]},
+  {"text": "Squeezing chest pain that spreads to my jaw, I'm short of breath.", "expected": "Cardiac (possible acute coronary syndrome)", "must_extract": ["chest_pain", "shortness_of_breath"]},
+  {"text": "Tight chest and sweaty, feeling like I might throw up.", "expected": "Cardiac (possible acute coronary syndrome)", "must_extract": ["chest_pain", "sweating", "vomiting"]},
+  {"text": "Skipped beats and fluttering in my chest, nearly blacked out.", "expected": "Arrhythmia / syncope", "must_extract": ["palpitations", "syncope"]},
+  {"text": "Room spinning and then I lost consciousness for a few seconds.", "expected": "Arrhythmia / syncope", "must_extract": ["dizziness", "syncope"]},
+  {"text": "His left arm went weak and he has double vision and is disoriented.", "expected": "Neurological (possible stroke)", "must_extract": ["weakness", "vision_changes", "confusion"]},
+  {"text": "Can't get words out properly and one side of my face feels numb.", "expected": "Neurological (possible stroke)", "must_extract": ["numbness"]},
+  {"text": "Throbbing head pain with nausea, worse with noise.", "expected": "Headache / migraine", "must_extract": ["headache", "nausea"]},
+  {"text": "Head is pounding and my neck is stiff.", "expected": "Headache / migraine", "must_extract": ["headache", "neck_stiffness"]},
+  {"text": "Tummy ache, throwing up and watery stools since the party.", "expected": "Gastrointestinal", "must_extract": ["abdominal_pain", "vomiting", "diarrhea"]},
+  {"text": "Black stool and pain in my stomach.", "expected": "Gastrointestinal", "must_extract": ["blood_in_stool", "abdominal_pain"]},
+  {"text": "Peeing a lot and it stings, plus kidney pain on my right side.", "expected": "Urinary tract infection / renal", "must_extract": ["urinary_frequency", "flank_pain"]},
+  {"text": "Bloody urine and burning when urinating.", "expected": "Urinary tract infection / renal", "must_extract": ["hematuria", "dysuria"]},
+  {"text": "Sprained my wrist when I fell on the ice, it is swollen.", "expected": "Musculoskeletal / injury", "must_extract": ["injury", "swelling"]},
+  {"text": "Hurt my shoulder in a car accident, shoulder pain when I move it.", "expected": "Musculoskeletal / injury", "must_extract": ["injury", "joint_pain"]},
+  {"text": "Breaking out in hives and my tongue is swollen after a bee sting.", "expected": "Allergic reaction / dermatologic", "must_extract": ["rash", "facial_swelling"]},
+  {"text": "Spots and itching all over my body since using a new soap.", "expected": "Allergic reaction / dermatologic", "must_extract": ["rash"]},
+  {"text": "Feeling nervous and hopeless, haven't slept properly in a week.", "expected": "Mental health crisis", "must_extract": ["anxiety", "depressed_mood"]},
+  {"text": "Constant panic, sad all the time and so tired.", "expected": "Mental health crisis", "must_extract": ["anxiety", "depressed_mood", "fatigue"]}
+]

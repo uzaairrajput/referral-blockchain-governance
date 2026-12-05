@@ -1,0 +1,41 @@
+[
+  {"text": "I've had a high temperature and a cough for three days, my throat is sore and my nose is running.", "expected": "Respiratory infection", "must_extract": ["fever", "cough", "sore_throat", "runny_nose"]},
+  {"text": "Coughing a lot with chills and body aches since the weekend, feeling exhausted.", "expected": "Respiratory infection", "must_extract": ["cough", "chills", "body_aches", "fatigue"]},
+  {"text": "Feverish and wheezing, coughng up phlegm, a bit short of breath.", "expected": "Respiratory infection", "must_extract": ["fever", "wheezing", "cough", "shortness_of_breath"]},
+
+  {"text": "Heavy pressure in my chest when I climbed the stairs, I'm sweating and feel sick.", "expected": "Cardiac (possible acute coronary syndrome)", "must_extract": ["chest_pain", "sweating", "nausea"]},
+  {"text": "Chest tightness for the last hour with shortness of breath and a cold sweat.", "expected": "Cardiac (possible acute coronary syndrome)", "must_extract": ["chest_pain", "shortness_of_breath", "sweating"]},
+  {"text": "Pain in my chest, feeling dizzy and nauseous, no fever and no cough.", "expected": "Cardiac (possible acute coronary syndrome)", "must_extract": ["chest_pain", "dizziness", "nausea"]},
+
+  {"text": "My heart is racing and pounding, I feel lightheaded.", "expected": "Arrhythmia / syncope", "must_extract": ["palpitations", "dizziness"]},
+  {"text": "I passed out in the kitchen this morning and keep getting palpitations.", "expected": "Arrhythmia / syncope", "must_extract": ["syncope", "palpitations"]},
+  {"text": "Felt dizzy, then fainted, and now I feel weak.", "expected": "Arrhythmia / syncope", "must_extract": ["dizziness", "syncope", "weakness"]},
+
+  {"text": "Sudden weakness and numbness in my right arm and my speech is slurred.", "expected": "Neurological (possible stroke)", "must_extract": ["weakness", "numbness", "slurred_speech"]},
+  {"text": "Her face is drooping on one side and she seems confused.", "expected": "Neurological (possible stroke)", "must_extract": ["facial_droop", "confusion"]},
+  {"text": "Numb and tingling leg, blurred vision and trouble speaking.", "expected": "Neurological (possible stroke)", "must_extract": ["numbness", "vision_changes", "slurred_speech"]},
+
+  {"text": "Pounding headache on one side with nausea, light hurts my eyes.", "expected": "Headache / migraine", "must_extract": ["headache", "nausea"]},
+  {"text": "Migraine again with blurry vision and I threw up once.", "expected": "Headache / migraine", "must_extract": ["headache", "vision_changes", "vomiting"]},
+  {"text": "Bad headache since yesterday, no fever, no weakness.", "expected": "Headache / migraine", "must_extract": ["headache"]},
+
+  {"text": "Stomach ache with diarrhea and vomiting since last night.", "expected": "Gastrointestinal", "must_extract": ["abdominal_pain", "diarrhea", "vomiting"]},
+  {"text": "Belly pain and nausea after eating, loose stools.", "expected": "Gastrointestinal", "must_extract": ["abdominal_pain", "nausea", "diarrhea"]},
+  {"text": "Abdominal cramps and I noticed blood in my stool.", "expected": "Gastrointestinal", "must_extract": ["abdominal_pain", "blood_in_stool"]},
+
+  {"text": "It burns when I pee and I need to go all the time.", "expected": "Urinary tract infection / renal", "must_extract": ["dysuria", "urinary_frequency"]},
+  {"text": "Painful urination, flank pain on the left and a fever.", "expected": "Urinary tract infection / renal", "must_extract": ["dysuria", "flank_pain", "fever"]},
+  {"text": "Blood in urine with frequent urination and lower back pain.", "expected": "Urinary tract infection / renal", "must_extract": ["hematuria", "urinary_frequency", "back_pain"]},
+
+  {"text": "I fell off my bike and my knee is swollen.", "expected": "Musculoskeletal / injury", "must_extract": ["injury", "swelling"]},
+  {"text": "Twisted my ankle playing football, ankle pain and swelling.", "expected": "Musculoskeletal / injury", "must_extract": ["injury", "joint_pain", "swelling"]},
+  {"text": "Lower back pain after lifting a heavy box at work, an injury I think.", "expected": "Musculoskeletal / injury", "must_extract": ["back_pain", "injury"]},
+
+  {"text": "Itchy rash all over after eating peanuts and my lips are swelling.", "expected": "Allergic reaction / dermatologic", "must_extract": ["rash", "facial_swelling"]},
+  {"text": "Hives on my arms and a swollen face since starting a new medicine.", "expected": "Allergic reaction / dermatologic", "must_extract": ["rash", "facial_swelling"]},
+  {"text": "Red itchy skin rash with some wheezing.", "expected": "Allergic reaction / dermatologic", "must_extract": ["rash", "wheezing"]},
+
+  {"text": "I feel hopeless and anxious all the time and can't sleep.", "expected": "Mental health crisis", "must_extract": ["depressed_mood", "anxiety", "insomnia"]},
+  {"text": "Panic attacks every day, my heart races and I feel depressed.", "expected": "Mental health crisis", "must_extract": ["anxiety", "palpitations", "depressed_mood"]},
+  {"text": "Low mood for weeks, trouble sleeping and I'm exhausted.", "expected": "Mental health crisis", "must_extract": ["depressed_mood", "insomnia", "fatigue"]}
+]

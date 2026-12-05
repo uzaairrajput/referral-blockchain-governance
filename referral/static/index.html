@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Referral Governance</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6f8; --surface: #ffffff; --surface-2: #eef1f4; --text: #18202a; --text-2: #5a6573; --line: #d8dee5;
+    --chain: #3b5bdb; --chain-soft: #e7ecff; --gw: #0b7a6e; --gw-soft: #e1f3f0; --agent: #6b4fbb; --agent-soft: #efeafb;
+    --vault: #8a5a00; --vault-soft: #fff3dc; --good: #1a7f37; --good-bg: #e6f4ea; --bad: #c8302f; --bad-bg: #fdecec;
+    --warn: #8a5a00; --warn-bg: #fff4d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --bg: #0f1318; --surface: #171c22; --surface-2: #1f262e; --text: #e8edf2; --text-2: #9aa6b3; --line: #2d3640;
+      --chain: #8ea6ff; --chain-soft: #1c2547; --gw: #4fc4b6; --gw-soft: #12302c; --agent: #b49cf5; --agent-soft: #2a2145;
+      --vault: #f0b552; --vault-soft: #2d2412; --good: #4fc26a; --good-bg: #15291a; --bad: #f07070; --bad-bg: #2e1617;
+      --warn: #f0b552; --warn-bg: #2d2412;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0f1318; --surface: #171c22; --surface-2: #1f262e; --text: #e8edf2; --text-2: #9aa6b3; --line: #2d3640;
+    --chain: #8ea6ff; --chain-soft: #1c2547; --gw: #4fc4b6; --gw-soft: #12302c; --agent: #b49cf5; --agent-soft: #2a2145;
+    --vault: #f0b552; --vault-soft: #2d2412; --good: #4fc26a; --good-bg: #15291a; --bad: #f07070; --bad-bg: #2e1617;
+    --warn: #f0b552; --warn-bg: #2d2412;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-size: 22px; margin: 0; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 14px; margin: 0 0 6px; }
+  p { margin: 0; } .muted { color: var(--text-2); font-size: 13px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .between { justify-content: space-between; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; background: var(--gw); color: #fff; }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+  button:disabled { opacity: .6; cursor: progress; }
+  code, .mono { font: 12px ui-monospace, Consolas, monospace; }
+  code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  .badge { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+  .ok { color: var(--good); background: var(--good-bg); } .no { color: var(--bad); background: var(--bad-bg); } .amb { color: var(--warn); background: var(--warn-bg); }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--text-2); font-weight: 600; }
+  svg text { fill: var(--text); font-family: system-ui, "Segoe UI", sans-serif; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .scenario { display: flex; flex-direction: column; gap: 10px; }
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .box { background: var(--surface-2); border-radius: 8px; padding: 10px; min-width: 0; }
+  .box pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 12px ui-monospace, Consolas, monospace; }
+  .struck { text-decoration: line-through; color: var(--bad); }
+  .steps { margin: 0; padding-left: 18px; font-size: 13px; }
+  .steps li.fail { color: var(--bad); font-weight: 600; }
+  .agents { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .agent { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .cls-CLINICAL { color: var(--bad); font-weight: 600; } .cls-BOOKING { color: var(--good); } .cls-REFERENCE { color: var(--chain); }
+  @media (max-width: 860px) { .grid2, .kv, .agents { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row between">
+    <div>
+      <h1>Referral Governance</h1>
+      <p class="muted">Blockchain governance for the Triage → Specialist → Scheduling referral (smart-city healthcare use case)</p>
+    </div>
+    <div class="row"><span id="chainLabel" class="muted"></span><button class="secondary" id="theme" type="button">Theme</button></div>
+  </div>
+
+  <div class="panel">
+    <h2>Architecture: where access is checked and enforced</h2>
+    <p class="muted" style="margin-bottom:10px">Agents never message each other directly. Every message is signed by its sender and sealed to the Governance Gateway. The gateway asks the smart contracts and delivers only what the policy allows, re-sealed to the recipient. The enforcement point is marked ⓔ.</p>
+    <div class="tablewrap">
+    <svg viewBox="0 0 1100 600" width="100%" style="min-width:760px" role="img" aria-label="Architecture diagram">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--text-2)"/></marker>
+      </defs>
+      <!-- blockchain -->
+      <rect x="20" y="10" width="1060" height="170" rx="12" fill="var(--chain-soft)" stroke="var(--chain)" stroke-width="1.5"/>
+      <text x="36" y="34" font-weight="700" font-size="15" style="fill:var(--chain)">Governance blockchain · MultiChain "referral-gov" (permissioned, one node per provider)</text>
+      <g font-size="13">
+        <rect x="40" y="50" width="240" height="78" rx="8" fill="var(--surface)" stroke="var(--chain)"/>
+        <text x="52" y="72" font-weight="700">① Agent Registry Contract</text>
+        <text x="52" y="92" style="fill:var(--text-2)">DID · Ed25519 + X25519 keys</text>
+        <text x="52" y="110" style="fill:var(--text-2)">role · provider · active/suspended/revoked</text>
+        <rect x="295" y="50" width="240" height="78" rx="8" fill="var(--surface)" stroke="var(--chain)"/>
+        <text x="307" y="72" font-weight="700">② Access Policy Contract</text>
+        <text x="307" y="92" style="fill:var(--text-2)">(sender role → recipient role, task)</text>
+        <text x="307" y="110" style="fill:var(--text-2)">→ allowed fields · required · mode</text>
+        <rect x="550" y="50" width="240" height="78" rx="8" fill="var(--surface)" stroke="var(--chain)"/>
+        <text x="562" y="72" font-weight="700">③ Referral Lifecycle Contract</text>
+        <text x="562" y="92" style="fill:var(--text-2)">TRIAGED → IN_SPECIALIST_REVIEW</text>
+        <text x="562" y="110" style="fill:var(--text-2)">→ BOOKING_REQUESTED → BOOKED</text>
+        <rect x="805" y="50" width="255" height="78" rx="8" fill="var(--surface)" stroke="var(--chain)"/>
+        <text x="817" y="72" font-weight="700">④ Audit Contract</text>
+        <text x="817" y="92" style="fill:var(--text-2)">decision · field NAMES · hashes</text>
+        <text x="817" y="110" style="fill:var(--text-2)">never values, never clinical data</text>
+      </g>
+      <text x="40" y="160" font-size="12.5" style="fill:var(--chain)">On-chain Smart Filters (JavaScript, run by every node): reject PHI in the audit log, unsigned registry entries, raw referral IDs and any policy that grants Scheduling a clinical field</text>
+
+      <!-- gateway -->
+      <rect x="20" y="230" width="1060" height="150" rx="12" fill="var(--gw-soft)" stroke="var(--gw)" stroke-width="1.5"/>
+      <text x="36" y="254" font-weight="700" font-size="15" style="fill:var(--gw)">Governance Gateway: Policy Enforcement Point (runs in a confidential-computing enclave)</text>
+      <g font-size="12.5">
+        <rect x="40" y="272" width="150" height="88" rx="8" fill="var(--surface)" stroke="var(--gw)"/>
+        <text x="50" y="292" font-weight="700">A. Authenticate</text><text x="50" y="311" style="fill:var(--text-2)">signature vs on-chain</text><text x="50" y="327" style="fill:var(--text-2)">key · nonce · time</text>
+        <rect x="205" y="272" width="150" height="88" rx="8" fill="var(--surface)" stroke="var(--gw)"/>
+        <text x="215" y="292" font-weight="700">B. Authorise</text><text x="215" y="311" style="fill:var(--text-2)">sender + recipient</text><text x="215" y="327" style="fill:var(--text-2)">active? role? stage?</text>
+        <rect x="370" y="272" width="150" height="88" rx="8" fill="var(--surface)" stroke="var(--gw)"/>
+        <text x="380" y="292" font-weight="700">C. Policy decision</text><text x="380" y="311" style="fill:var(--text-2)">allowed fields for</text><text x="380" y="327" style="fill:var(--text-2)">this edge (default deny)</text>
+        <rect x="535" y="268" width="190" height="96" rx="8" fill="var(--surface)" stroke="var(--bad)" stroke-width="2.5"/>
+        <text x="545" y="290" font-weight="700" style="fill:var(--bad)">ⓔ D. Enforce</text><text x="545" y="309" style="fill:var(--text-2)">drop restricted fields</text><text x="545" y="325" style="fill:var(--text-2)">schema + clinical-text scan</text><text x="545" y="341" style="fill:var(--text-2)">redact or block</text>
+        <rect x="740" y="272" width="150" height="88" rx="8" fill="var(--surface)" stroke="var(--gw)"/>
+        <text x="750" y="292" font-weight="700">E. Deliver</text><text x="750" y="311" style="fill:var(--text-2)">re-seal permitted</text><text x="750" y="327" style="fill:var(--text-2)">fields to recipient</text>
+        <rect x="905" y="272" width="155" height="88" rx="8" fill="var(--surface)" stroke="var(--gw)"/>
+        <text x="915" y="292" font-weight="700">F. Audit + sanction</text><text x="915" y="311" style="fill:var(--text-2)">write decision on-chain</text><text x="915" y="327" style="fill:var(--text-2)">3 violations → suspend</text>
+        <path d="M190 316 H205 M355 316 H370 M520 316 H535 M725 316 H740 M890 316 H905" stroke="var(--gw)" stroke-width="2" marker-end="url(#ah)"/>
+      </g>
+      <!-- gateway <-> chain -->
+      <path d="M160 272 V130" stroke="var(--text-2)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+      <text x="166" y="210" font-size="12" style="fill:var(--text-2)">read keys / status</text>
+      <path d="M445 272 V130" stroke="var(--text-2)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+      <text x="451" y="210" font-size="12" style="fill:var(--text-2)">read policy</text>
+      <path d="M670 268 V130" stroke="var(--text-2)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+      <text x="676" y="210" font-size="12" style="fill:var(--text-2)">read / advance stage</text>
+      <path d="M980 272 V130" stroke="var(--text-2)" stroke-width="1.5" marker-end="url(#ah)"/>
+      <text x="986" y="210" font-size="12" style="fill:var(--text-2)">write audit tx</text>
+
+      <!-- agents -->
+      <g font-size="13">
+        <rect x="40" y="450" width="230" height="74" rx="8" fill="var(--agent-soft)" stroke="var(--agent)"/>
+        <text x="52" y="474" font-weight="700" style="fill:var(--agent)">Triage Agent</text><text x="52" y="493" style="fill:var(--text-2)">CityCare · symptoms + history</text><text x="52" y="511" class="mono" style="fill:var(--text-2)" font-size="11">did:medgov:citycare:triage-agent</text>
+        <rect x="430" y="450" width="230" height="74" rx="8" fill="var(--agent-soft)" stroke="var(--agent)"/>
+        <text x="442" y="474" font-weight="700" style="fill:var(--agent)">Specialist Agent</text><text x="442" y="493" style="fill:var(--text-2)">SpecialistNet · RF/SVM/GB model</text><text x="442" y="511" class="mono" style="fill:var(--text-2)" font-size="11">did:medgov:specialistnet:…</text>
+        <rect x="830" y="450" width="230" height="74" rx="8" fill="var(--agent-soft)" stroke="var(--agent)"/>
+        <text x="842" y="474" font-weight="700" style="fill:var(--agent)">Scheduling Agent</text><text x="842" y="493" style="fill:var(--text-2)">BookWell · booking fields only</text><text x="842" y="511" class="mono" style="fill:var(--text-2)" font-size="11">did:medgov:bookwell:…</text>
+        <rect x="40" y="548" width="230" height="44" rx="8" fill="var(--vault-soft)" stroke="var(--vault)"/>
+        <text x="52" y="567" font-weight="700" style="fill:var(--vault)">Off-chain clinical vault</text><text x="52" y="584" font-size="11.5" style="fill:var(--text-2)">AES per-patient keys · only hash on-chain</text>
+      </g>
+      <path d="M545 450 V380" stroke="var(--agent)" stroke-width="2" marker-end="url(#ah)"/>
+      <text x="552" y="420" font-size="12" style="fill:var(--agent)">1 signed, sealed to gateway: book_appointment</text>
+      <path d="M815 380 L930 450" stroke="var(--gw)" stroke-width="2" marker-end="url(#ah)"/>
+      <text x="880" y="418" font-size="12" style="fill:var(--gw)">2 permitted fields only</text>
+      <path d="M155 450 V380" stroke="var(--agent)" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+      <text x="162" y="420" font-size="12" style="fill:var(--agent)">specialist_review / confirmation</text>
+    </svg>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>Access matrix (read live from the Access Policy Contract)</h2>
+      <p class="muted" id="policyVersion"></p>
+      <div class="tablewrap" id="matrix" style="margin-top:8px"></div>
+      <p class="muted" style="margin-top:8px"><span class="cls-CLINICAL">Red</span> = clinical · <span class="cls-BOOKING">green</span> = booking · <span class="cls-REFERENCE">blue</span> = reference. The on-chain invariant forbids any policy that sends a red field to Scheduling.</p>
+    </div>
+    <div class="panel">
+      <h2>Agent registry (on-chain)</h2>
+      <p class="muted" style="margin-bottom:8px">Revoke or suspend an agent, then run the workflows. The gateway checks status on every message, so it takes effect immediately.</p>
+      <div class="agents" id="agents"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row between">
+      <div>
+        <h2>Workflow demonstration</h2>
+        <p class="muted">Runs both exam requests (and four attacks) through the real gateway and the MultiChain node.</p>
+      </div>
+      <button id="runBtn" type="button">Run both workflows</button>
+    </div>
+    <div id="scenarios" class="scenario" style="margin-top:12px"><p class="muted">Loading the last run…</p></div>
+  </div>
+
+  <div class="panel">
+    <h2>On-chain audit log (latest 40 transactions)</h2>
+    <p class="muted" style="margin-bottom:8px">Every column is what the blockchain stores. There are no message contents, diagnoses or medication names: field names, decision codes and SHA-256 hashes only.</p>
+    <div class="tablewrap" id="audit"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) { if (k === "class") n.className = v; else if (k === "style") n.style.cssText = v; else n[k] = v; }
+    for (const k of kids) if (k != null) n.append(k.nodeType ? k : String(k)); return n; };
+  let FIELD_CLASS = {};
+  $("theme").onclick = () => { const cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark"); };
+  const badge = (d) => el("span", { class: "badge " + (d === "DELIVERED" ? "ok" : d === "DELIVERED_REDACTED" ? "amb" : "no") },
+    d === "DELIVERED" ? "✓ DELIVERED" : d === "DELIVERED_REDACTED" ? "⚠ DELIVERED_REDACTED" : "✗ " + d);
+  const field = (f) => el("span", { class: "mono cls-" + (FIELD_CLASS[f] || "") }, f);
+  function table(cols, rows) {
+    const t = el("table"); t.append(el("thead", {}, el("tr", {}, ...cols.map(c => el("th", {}, c[0])))));
+    const tb = el("tbody"); rows.forEach(r => tb.append(el("tr", {}, ...cols.map(c => el("td", {}, c[1](r)))))); t.append(tb); return t;
+  }
+  const join = (arr, fn) => { const s = el("span"); (arr || []).forEach((x, i) => { if (i) s.append(", "); s.append(fn(x)); }); if (!(arr || []).length) s.append("—"); return s; };
+
+  async function loadState() {
+    const r = await fetch("/api/state"); const s = await r.json();
+    FIELD_CLASS = s.fields;
+    $("chainLabel").textContent = s.chain;
+    $("policyVersion").textContent = `Policy ${s.policy.version} · tx ${String(s.policy.txid || "").slice(0, 16)}…`;
+    $("matrix").innerHTML = "";
+    $("matrix").append(table([
+      ["From → To", e => `${e.sender_role} → ${e.recipient_role}`], ["Task", e => el("code", {}, e.task)],
+      ["Allowed fields", e => join(e.allowed_fields, field)], ["Mode", e => e.mode],
+    ], s.policy.edges));
+    $("agents").innerHTML = "";
+    s.agents.forEach(a => {
+      const st = el("span", { class: "badge " + (a.status === "active" ? "ok" : "no") }, a.status === "active" ? "✓ active" : "✗ " + a.status);
+      const box = el("div", { class: "agent" }, el("strong", {}, a.role[0].toUpperCase() + a.role.slice(1) + " Agent"),
+        el("span", { class: "muted" }, a.provider), el("span", { class: "mono muted", style: "word-break:break-all" }, a.did), st,
+        a.status_reason ? el("span", { class: "muted" }, a.status_reason) : null);
+      const row = el("div", { class: "row" });
+      [["active", "Activate"], ["suspended", "Suspend"], ["revoked", "Revoke"]].forEach(([v, label]) => {
+        if (v === a.status) return;
+        const b = el("button", { class: "secondary", type: "button" }, label);
+        b.onclick = async () => { b.disabled = true; await fetch(`/api/agents/${a.role}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: v }) }); loadState(); };
+        row.append(b);
+      });
+      box.append(row); $("agents").append(box);
+    });
+    $("audit").innerHTML = "";
+    $("audit").append(table([
+      ["Event", a => el("span", { class: "badge " + (/REJECT|DENIED/.test(a.event) ? "no" : /REDACTED|STATUS/.test(a.event) ? "amb" : "ok") }, a.event)],
+      ["Task / agent", a => a.task || a.agent || "—"], ["Removed fields", a => join(a.fields_removed, field)],
+      ["Violations / reason", a => (a.violations || []).length ? join(a.violations, x => el("span", { class: "mono" }, x)) : (a.reason_code || "—")],
+      ["Payload hash in → out", a => el("span", { class: "mono" }, a.payload_in_sha256 ? `${a.payload_in_sha256.slice(0, 10)}… → ${a.payload_out_sha256 ? a.payload_out_sha256.slice(0, 10) + "…" : "not delivered"}` : (a.record_sha256 ? "record " + a.record_sha256.slice(0, 10) + "…" : "—"))],
+      ["Tx", a => el("span", { class: "mono" }, String(a._txid || "").slice(0, 12))],
+    ], s.audit));
+  }
+
+  function seqSvg(s) {
+    // lanes: Specialist, Gateway, Blockchain, Scheduling
+    const X = [90, 330, 570, 810], W = 900, rows = [];
+    const delivered = s.gateway_decision !== "REJECTED";
+    rows.push([0, 1, `book_appointment: ${Object.keys(s.specialist_sent || { referral_id: 1 }).length} fields (signed, sealed to gateway)`, "var(--agent)"]);
+    rows.push([1, 2, "read registry: sender & recipient status, keys", "var(--text-2)"]);
+    rows.push([1, 2, "read policy + referral stage", "var(--text-2)"]);
+    rows.push([1, 1, s.fields_removed && s.fields_removed.length ? `ⓔ remove: ${s.fields_removed.join(", ")}` : (delivered ? "ⓔ all fields permitted" : `ⓔ ${s.reason}`), delivered && !(s.fields_removed || []).length ? "var(--good)" : "var(--bad)"]);
+    if (delivered) { const f = s.fields_delivered; rows.push([1, 3, `re-sealed ${f.length} booking fields: ${f.slice(0, 3).join(", ")}${f.length > 3 ? ", …" : ""}`, "var(--gw)"]); }
+    rows.push([1, 2, `audit tx: ${s.gateway_decision}${(s.violations || []).length ? ", " + s.violations.length + " violation code(s)" : ""}`, "var(--chain)"]);
+    const H = 70 + rows.length * 46;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:640px" role="img" aria-label="Sequence diagram">`;
+    svg += `<defs><marker id="sa${s.referral_id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--text-2)"/></marker></defs>`;
+    ["Specialist Agent", "Governance Gateway", "Blockchain contracts", "Scheduling Agent"].forEach((n, i) => {
+      svg += `<rect x="${X[i] - 80}" y="8" width="160" height="30" rx="6" fill="var(--surface-2)" stroke="var(--line)"/><text x="${X[i]}" y="28" text-anchor="middle" font-size="13" font-weight="700">${n}</text>`;
+      svg += `<line x1="${X[i]}" y1="38" x2="${X[i]}" y2="${H - 8}" stroke="var(--line)" stroke-dasharray="4 4"/>`;
+    });
+    rows.forEach(([a, b, label, color], i) => {
+      const y = 70 + i * 46;
+      if (a === b) { svg += `<path d="M${X[a]} ${y - 8} h46 v18 h-40" fill="none" stroke="${color}" stroke-width="2" marker-end="url(#sa${s.referral_id})"/><text x="${X[a] + 54}" y="${y + 4}" font-size="12.5" style="fill:${color}" font-weight="600">${label.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`; return; }
+      svg += `<line x1="${X[a]}" y1="${y}" x2="${X[b] - 4}" y2="${y}" stroke="${color}" stroke-width="2" marker-end="url(#sa${s.referral_id})"/>`;
+      svg += `<text x="${X[a] + 8}" y="${y - 7}" font-size="12.5" style="fill:${color}">${label.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`;
+    });
+    return svg + "</svg>";
+  }
+
+  function renderTrace(t) {
+    const box = $("scenarios"); box.innerHTML = "";
+    t.scenarios.forEach((s, idx) => {
+      const card = el("div", { class: "panel", style: idx < 2 ? "border-color:var(--gw)" : "" });
+      card.append(el("div", { class: "row between" }, el("h3", { style: "margin:0" }, s.title), badge(s.gateway_decision)));
+      card.append(el("p", { class: "muted" }, `Referral ${s.referral_id}` + (s.reason ? ` · reason: ${s.reason}` : "")));
+      if (s.specialist_sent) {
+        const sv = el("div", { class: "tablewrap", style: "margin-top:8px" }); sv.innerHTML = seqSvg(s); card.append(sv);
+        const removed = new Set(s.fields_removed || []);
+        const sent = el("pre"); Object.entries(s.specialist_sent).forEach(([k, v]) => {
+          sent.append(el("span", { class: removed.has(k) ? "struck" : "" }, `${k}: ${JSON.stringify(v)}`), "\n"); });
+        card.append(el("div", { class: "kv", style: "margin-top:8px" },
+          el("div", { class: "box" }, el("h3", {}, "Specialist sent (struck = removed by gateway)"), sent),
+          el("div", { class: "box" }, el("h3", {}, "Scheduling Agent received (its conversation history)"),
+            el("pre", {}, s.scheduling_received ? JSON.stringify(s.scheduling_received, null, 1) : "nothing: message not delivered"))));
+      }
+      const audit = (s.onchain_audit || []).filter(a => a.task === "book_appointment").slice(-1)[0];
+      if (audit) card.append(el("div", { class: "box", style: "margin-top:8px" }, el("h3", {}, "Recorded on-chain for this request"),
+        el("pre", {}, JSON.stringify(Object.fromEntries(Object.entries(audit).filter(([k]) => !k.startsWith("_") && k !== "gateway_sig")), null, 1) +
+          `\ntx: ${audit._txid}`)));
+      const steps = el("ol", { class: "steps" }); (s.steps || []).forEach(([st, out]) => steps.append(el("li", { class: /REJECTED/.test(out) ? "fail" : "" }, `${st}: ${out}`)));
+      card.append(el("details", { style: "margin-top:8px" }, el("summary", { class: "muted" }, "Gateway steps"), steps));
+      box.append(card);
+    });
+  }
+
+  async function loadTrace() { const r = await fetch("/api/trace"); if (r.ok) renderTrace(await r.json()); else $("scenarios").innerHTML = '<p class="muted">No run yet. Click "Run both workflows".</p>'; }
+  $("runBtn").onclick = async (e) => { const b = e.target; b.disabled = true; b.textContent = "Running on the blockchain…";
+    try { const r = await fetch("/api/run", { method: "POST" }); if (r.ok) renderTrace(await r.json()); } finally { b.disabled = false; b.textContent = "Run both workflows"; loadState(); } };
+  loadState(); loadTrace();
+})();
+</script>
+</body>
+</html>

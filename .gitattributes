@@ -1,0 +1,2 @@
+# keep test sets byte-identical: the blind set is verified by its SHA-256
+medgov/ml/vignettes*.json -text

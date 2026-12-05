@@ -1,0 +1,14 @@
+# Runtime data: encrypted DB, keys, ledger, models. NEVER commit.
+data/
+.cache/
+.venv/
+__pycache__/
+*.pyc
+.env
+# MIMIC-IV must never be committed or shared (PhysioNet DUA)
+mimic*/
+*.csv
+*.csv.gz
+datasets/
+tools/
+dist/
